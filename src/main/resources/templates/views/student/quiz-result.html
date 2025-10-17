@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Results - Quiz System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .result-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+        }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0 auto;
+        }
+        .score-pass {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+        .score-fail {
+            background: linear-gradient(45deg, #dc3545, #fd7e14);
+            color: white;
+        }
+        .stats-card {
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container mt-4">
+        <!-- Result Header -->
+        <div class="result-header p-4 mb-4 text-center">
+            <h1 class="mb-3">
+                <i class="fas fa-clipboard-check me-2"></i>Quiz Results
+            </h1>
+            <h3 class="mb-0" th:text="${quiz.quizTitle}">Quiz Title</h3>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 mb-4">
+                <!-- Score Display -->
+                <div class="card stats-card text-center">
+                    <div class="card-body p-4">
+                        <div class="score-circle mb-3" th:classappend="${passed} ? ' score-pass' : ' score-fail'">
+                            <span th:text="${#numbers.formatDecimal(attempt.score,1,1)} + '%'">0%</span>
+                        </div>
+                        <h4 class="mb-2">
+                            <span th:if="${passed}"><i class="fas fa-trophy text-success me-2"></i>Congratulations!</span>
+                            <span th:unless="${passed}"><i class="fas fa-times-circle text-danger me-2"></i>Keep Trying!</span>
+                        </h4>
+                        <p class="text-muted mb-0">
+                            <span th:if="${passed}">You passed the quiz! Great job!</span>
+                            <span th:unless="${passed}">You need <span th:text="${quiz.passingScore}">0</span>% to pass. Don't give up!</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <!-- Detailed Statistics -->
+                <div class="card stats-card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Quiz Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-bullseye fa-2x text-primary mb-2"></i>
+                                    <h4 class="mb-1" th:text="${attempt.earnedPoints}">0</h4>
+                                    <small class="text-muted">Points Earned</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                    <h4 class="mb-1" th:text="${attempt.totalPoints}">0</h4>
+                                    <small class="text-muted">Total Points</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                    <h4 class="mb-1">
+                                        <span th:text="${(attempt.timeTaken / 60)} + ':' + ((${attempt.timeTaken} % 60) < 10 ? '0' : '') + (${attempt.timeTaken} % 60)">0:00</span>
+                                    </h4>
+                                    <small class="text-muted">Time Taken</small>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="p-3">
+                                    <i class="fas fa-percentage fa-2x text-success mb-2"></i>
+                                    <h4 class="mb-1">
+                                        <span th:text="${#numbers.formatDecimal((attempt.totalPoints > 0 ? (attempt.earnedPoints * 100.0)/attempt.totalPoints : 0),0,0)} + '%'">0%</span>
+                                    </h4>
+                                    <small class="text-muted">Accuracy</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quiz Information -->
+                <div class="card stats-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Quiz Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-folder me-2"></i><strong>Category:</strong> <span th:text="${quiz.categoryName}">Category</span></li>
+                                    <li><i class="fas fa-question me-2"></i><strong>Total Questions:</strong> <span th:text="${quiz.totalQuestions}">0</span></li>
+                                    <li><i class="fas fa-target me-2"></i><strong>Passing Score:</strong> <span th:text="${quiz.passingScore}">0</span>%</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-calendar me-2"></i><strong>Completed:</strong> 
+                                        <span th:text="${attempt.endTime}">-</span>
+                                    </li>
+                                    <li><i class="fas fa-clock me-2"></i><strong>Duration Limit:</strong> <span th:text="${quiz.durationMinutes}">0</span> minutes</li>
+                                    <li><i class="fas fa-redo me-2"></i><strong>Attempt:</strong> 1 of <span th:text="${quiz.maxAttempts}">1</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Breakdown -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card stats-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-list-check me-2"></i>Answer Review</h5>
+                        <span class="badge bg-primary">
+                            <span th:text="${#lists.size(studentAnswers)}">0</span> of <span th:text="${quiz.totalQuestions}">0</span> answered
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center py-4" th:if="${#lists.isEmpty(studentAnswers)}">
+                            <i class="fas fa-question-circle fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No answers recorded</h5>
+                        </div>
+                        <div class="table-responsive" th:if="${!#lists.isEmpty(studentAnswers)}">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Question</th>
+                                        <th>Your Answer</th>
+                                        <th>Result</th>
+                                        <th>Points</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="answer, status : ${studentAnswers}">
+                                        <td>
+                                            <strong>Question <span th:text="${status.index + 1}">1</span></strong>
+                                        </td>
+                                        <td>
+                                            <span th:if="${answer.selectedOptionText != null}" th:text="${answer.selectedOptionText}">Option text</span>
+                                            <span class="text-muted" th:unless="${answer.selectedOptionText != null}">Option <span th:text="${answer.selectedOptionId}">0</span></span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success" th:if="${answer.correct}"><i class="fas fa-check me-1"></i>Correct</span>
+                                            <span class="badge bg-danger" th:unless="${answer.correct}"><i class="fas fa-times me-1"></i>Incorrect</span>
+                                        </td>
+                                        <td>
+                                            <strong th:text="${answer.pointsEarned}">0</strong>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="row mt-4 mb-4">
+            <div class="col-12 text-center">
+                <a th:href="@{/student/dashboard}" class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-home me-2"></i>Back to Dashboard
+                </a>
+                <a th:href="@{/leaderboard(quizId=${quiz.quizId})}" class="btn btn-success btn-lg me-3">
+                    <i class="fas fa-trophy me-2"></i>View Leaderboard
+                </a>
+                <a th:if="${!passed}" th:href="@{/student/quiz/start/{id}(id=${quiz.quizId})}" class="btn btn-warning btn-lg">
+                    <i class="fas fa-redo me-2"></i>Try Again
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Animate score circle on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const scoreCircle = document.querySelector('.score-circle');
+            if (scoreCircle) {
+                scoreCircle.style.transform = 'scale(0)';
+                setTimeout(() => {
+                    scoreCircle.style.transition = 'transform 0.5s ease-out';
+                    scoreCircle.style.transform = 'scale(1)';
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>

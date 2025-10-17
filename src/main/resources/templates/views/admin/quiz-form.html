@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${quiz} == null ? 'Create Quiz - Admin Panel' : 'Edit Quiz - Admin Panel'">Quiz - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .admin-header {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        .form-card {
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Header -->
+    <div class="admin-header p-3 mb-4">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="mb-0">
+                    <i class="fas me-2" th:classappend="${quiz} == null ? 'fa-plus' : 'fa-edit'"></i>
+                    <span th:text="${quiz} == null ? 'Create New Quiz' : 'Edit Quiz'">Create New Quiz</span>
+                </h2>
+                <a th:href="@{/admin/dashboard}" class="btn btn-light">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="form-card card">
+                    <div class="card-body p-4">
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${error}">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <span th:text="${error}">Error</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <form method="post" th:action="${quiz} == null ? @{/admin/quiz/create} : @{/admin/quiz/edit/{id}(id=${quiz.quizId})}">
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label for="title" class="form-label">
+                                        <i class="fas fa-heading me-2"></i>Quiz Title *
+                                    </label>
+                                    <input type="text" class="form-control" id="title" name="title" 
+                                           th:value="${quiz} != null ? ${quiz.quizTitle} : ''" placeholder="Enter quiz title" required>
+                                </div>
+                                
+                                <div class="col-md-4 mb-3">
+                                    <label for="categoryId" class="form-label">
+                                        <i class="fas fa-folder me-2"></i>Category *
+                                    </label>
+                                    <div class="input-group">
+                                        <select class="form-select" id="categoryId" name="categoryId" required>
+                                            <option value="">Select Category</option>
+                                            <option th:each="category : ${categories}"
+                                                    th:value="${category.categoryId}"
+                                                    th:selected="${quiz} != null ? ${category.categoryId} == ${quiz.categoryId} : false"
+                                                    th:text="${category.categoryName}">Category</option>
+                                        </select>
+                                        <button class="btn btn-outline-secondary" type="button" onclick="refreshCategories()" title="Refresh Categories">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                        <a th:href="@{/admin/categories/create}" class="btn btn-outline-primary" title="Add New Category" target="_blank">
+                                            <i class="fas fa-plus"></i>
+                                        </a>
+                                    </div>
+                                    <small class="form-text text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Don't see your category? <a th:href="@{/admin/categories/create}" target="_blank">Create one</a> then click refresh.
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="description" class="form-label">
+                                    <i class="fas fa-align-left me-2"></i>Description
+                                </label>
+                                <textarea class="form-control" id="description" name="description" 
+                                          rows="3" placeholder="Enter quiz description" th:text="${quiz} != null ? ${quiz.quizDescription} : ''"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label for="duration" class="form-label">
+                                        <i class="fas fa-clock me-2"></i>Duration (minutes) *
+                                    </label>
+                                    <input type="number" class="form-control" id="duration" name="duration" 
+                                           th:value="${quiz} == null ? 30 : ${quiz.durationMinutes}" min="0" max="180" required>
+                                </div>
+                                
+                                <div class="col-md-3 mb-3">
+                                    <label for="maxAttempts" class="form-label">
+                                        <i class="fas fa-redo me-2"></i>Max Attempts *
+                                    </label>
+                                    <input type="number" class="form-control" id="maxAttempts" name="maxAttempts" 
+                                           th:value="${quiz} == null ? 1 : ${quiz.maxAttempts}" min="1" max="10" required>
+                                </div>
+                                
+                                <div class="col-md-3 mb-3">
+                                    <label for="passingScore" class="form-label">
+                                        <i class="fas fa-target me-2"></i>Passing Score (%) *
+                                    </label>
+                                    <input type="number" class="form-control" id="passingScore" name="passingScore" 
+                                           th:value="${quiz} == null ? 60 : ${quiz.passingScore}" min="0" max="100" step="0.1" required>
+                                </div>
+                                
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">
+                                        <i class="fas fa-toggle-on me-2"></i>Status
+                                    </label>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="isActive" name="isActive" 
+                                               th:checked="${quiz} == null ? true : ${quiz.active}">
+                                        <label class="form-check-label" for="isActive">
+                                            Active
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Fields marked with * are required
+                                    </small>
+                                </div>
+                                <div>
+                                    <a th:href="@{/admin/dashboard}" class="btn btn-secondary me-2">
+                                        <i class="fas fa-times me-2"></i>Cancel
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        <span th:text="${quiz} == null ? 'Create Quiz' : 'Update Quiz'">Create Quiz</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-center" th:if="${quiz} != null">
+                    <a th:href="@{/admin/quiz/questions/{id}(id=${quiz.quizId})}"
+                       class="btn btn-success btn-lg">
+                        <i class="fas fa-question-circle me-2"></i>
+                        Manage Questions (<span th:text="${quiz.totalQuestions}">0</span> questions)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) 
+			{
+            const title = document.getElementById('title').value.trim();
+            const categoryId = document.getElementById('categoryId').value;
+            const duration = parseInt(document.getElementById('duration').value);
+            const maxAttempts = parseInt(document.getElementById('maxAttempts').value);
+            const passingScore = parseFloat(document.getElementById('passingScore').value);
+
+            if (!title) {
+                alert('Please enter a quiz title');
+                e.preventDefault();
+                return;
+            }
+
+            if (!categoryId) {
+                alert('Please select a category');
+                e.preventDefault();
+                return;
+            }
+
+            if (duration <= 0 || duration > 180) {
+                alert('Duration must be between 1 and 180 minutes');
+                e.preventDefault();
+                return;
+            }
+
+            if (maxAttempts < 1 || maxAttempts > 10) {
+                alert('Max attempts must be between 1 and 10');
+                e.preventDefault();
+                return;
+            }
+
+            if (passingScore < 0 || passingScore > 100) {
+                alert('Passing score must be between 0 and 100');
+                e.preventDefault();
+                return;
+            }
+        });
+
+        // Function to refresh categories
+        function refreshCategories() {
+            const categorySelect = document.getElementById('categoryId');
+            const currentValue = categorySelect.value;
+            
+            // Show loading state
+            const refreshBtn = document.querySelector('button[onclick="refreshCategories()"]');
+            const originalContent = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            refreshBtn.disabled = true;
+            
+            // Fetch updated categories
+            fetch((document.querySelector('base') ? document.querySelector('base').href : '') + '/admin/categories/api/list')
+                .then(response => response.json())
+                .then(categories => {
+                    // Clear existing options except the first one
+                    categorySelect.innerHTML = '<option value="">Select Category</option>';
+                    
+                    // Add updated categories
+                    categories.forEach(category => {
+                        const option = document.createElement('option');
+                        option.value = category.categoryId;
+                        option.textContent = category.categoryName;
+                        if (category.categoryId == currentValue) {
+                            option.selected = true;
+                        }
+                        categorySelect.appendChild(option);
+                    });
+                    
+                    // Show success message
+                    showMessage('Categories refreshed successfully!', 'success');
+                })
+                .catch(error => {
+                    console.error('Error refreshing categories:', error);
+                    showMessage('Failed to refresh categories. Please reload the page.', 'error');
+                })
+                .finally(() => {
+                    // Restore button state
+                    refreshBtn.innerHTML = originalContent;
+                    refreshBtn.disabled = false;
+                });
+        }
+        
+        // Function to show temporary messages
+        function showMessage(message, type) {
+            const alertDiv = document.createElement('div');
+            var alertClass = 'alert alert-' + (type === 'success' ? 'success' : 'danger') + ' alert-dismissible fade show';
+            var iconClass = type === 'success' ? 'check-circle' : 'exclamation-triangle';
+            alertDiv.className = alertClass;
+            alertDiv.innerHTML = '' +
+                '<i class="fas fa-' + iconClass + ' me-2"></i> ' +
+                message +
+                '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+
+            
+            // Insert at the top of the form
+            const form = document.querySelector('form');
+            form.parentNode.insertBefore(alertDiv, form);
+            
+            // Auto-dismiss after 3 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

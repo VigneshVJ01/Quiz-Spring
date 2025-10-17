@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Quiz System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .navbar-custom {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+        .quiz-card {
+            transition: transform 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .quiz-card:hover {
+            transform: translateY(-5px);
+        }
+        .stats-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+        }
+        .btn-take-quiz {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            border: none;
+            color: white;
+        }
+        .btn-take-quiz:hover {
+            color: white;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-graduation-cap me-2"></i>Quiz System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/student/dashboard}">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/leaderboard}">
+                            <i class="fas fa-trophy me-1"></i>Leaderboard
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="catDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-folder-open me-1"></i>Quizzes by Category
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="catDropdown">
+                            <li th:if="${#lists.isEmpty(categories)}">
+                                <span class="dropdown-item text-muted">No categories</span>
+                            </li>
+                            <li th:each="cat : ${categories}" th:unless="${#lists.isEmpty(categories)}">
+                                <a class="dropdown-item" th:href="@{/student/dashboard(categoryId=${cat.categoryId})}" th:text="${cat.categoryName}"></a>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-1"></i><span th:text="${session.fullName}">User</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" th:href="@{/logout}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Welcome Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="stats-card p-4 text-center">
+                    <h2 class="mb-3">
+                        <i class="fas fa-hand-wave me-2"></i>
+                        <span th:text="${'Welcome back, ' + session.fullName + '!'}">Welcome back</span>
+                    </h2>
+                    <p class="mb-0 fs-5">Ready to test your knowledge? Choose a quiz below to get started.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Row -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-question-circle fa-3x text-primary mb-3"></i>
+                        <h4 th:text="${#lists.size(availableQuizzes)}">0</h4>
+                        <p class="text-muted">Available Quizzes</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-clipboard-check fa-3x text-success mb-3"></i>
+                        <h4 th:text="${completedAttemptsCount}">0</h4>
+                        <p class="text-muted">Completed Attempts</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-trophy fa-3x text-warning mb-3"></i>
+                        <h4 th:text="${avgScore != null} ? ${#numbers.formatDecimal(avgScore,1,1)} + '%' : '0%'">0%</h4>
+                        <p class="text-muted">Average Score</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Quizzes -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3 class="mb-3">
+                    <i class="fas fa-list me-2"></i>
+                    <span th:if="${selectedCategory != null}" th:text="${'Available Quizzes in ' + selectedCategory.categoryName}">Available Quizzes</span>
+                    <span th:unless="${selectedCategory != null}">Available Quizzes</span>
+                </h3>
+                <div class="card" th:if="${#lists.isEmpty(availableQuizzes)}">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-question-circle fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted" th:if="${selectedCategory != null}">No quizzes in this category</h4>
+                        <p class="text-muted" th:if="${selectedCategory != null}">Try a different category from the menu.</p>
+                        <h4 class="text-muted" th:if="${selectedCategory == null}">No quizzes available</h4>
+                        <p class="text-muted" th:if="${selectedCategory == null}">Check back later for new quizzes!</p>
+                    </div>
+                </div>
+                <div class="row" th:if="${!#lists.isEmpty(availableQuizzes)}">
+                    <div class="col-lg-4 col-md-6 mb-4" th:each="quiz : ${availableQuizzes}">
+                        <div class="card quiz-card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fas fa-quiz me-2"></i><span th:text="${quiz.quizTitle}">Quiz Title</span>
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text" th:text="${quiz.quizDescription}">Description</p>
+                                <div class="quiz-info">
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-folder me-1"></i>Category: <span th:text="${quiz.categoryName}">Category</span>
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-clock me-1"></i>Duration: <span th:text="${quiz.durationMinutes}">0</span> minutes
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-question me-1"></i>Questions: <span th:text="${quiz.totalQuestions}">0</span>
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-redo me-1"></i>Max Attempts: <span th:text="${quiz.maxAttempts}">0</span>
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="fas fa-target me-1"></i>Passing Score: <span th:text="${quiz.passingScore}">0</span>%
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <a th:href="@{/student/quiz/start/{id}(id=${quiz.quizId})}"
+                                       class="btn btn-take-quiz">
+                                        <i class="fas fa-play me-2"></i>Take Quiz
+                                    </a>
+                                    <a th:href="@{/leaderboard(quizId=${quiz.quizId})}"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-trophy me-1"></i>Leaderboard
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Attempts -->
+        <div class="row">
+            <div class="col-12">
+                <h3 class="mb-3"><i class="fas fa-history me-2"></i>Recent Attempts</h3>
+                <div class="card" th:if="${#lists.isEmpty(userAttempts)}">
+                    <div class="card-body text-center py-4">
+                        <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No quiz attempts yet</h5>
+                        <p class="text-muted">Start taking quizzes to see your history here!</p>
+                    </div>
+                </div>
+                <div class="card" th:if="${!#lists.isEmpty(userAttempts)}">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Quiz</th>
+                                        <th>Score</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                        <th>Time Taken</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="attempt, iter : ${userAttempts}" th:if="${iter.index} < 10">
+                                        <td>
+                                            <strong>Quiz #<span th:text="${attempt.quizId}">0</span></strong>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary" th:if="${attempt.status != null and attempt.status.name() == 'COMPLETED'}"
+                                                  th:text="${#numbers.formatDecimal(attempt.score,1,1)} + '%'">0%</span>
+                                            <span class="text-muted" th:unless="${attempt.status != null and attempt.status.name() == 'COMPLETED'}">-</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success" th:if="${attempt.status != null and attempt.status.name() == 'COMPLETED'}">Completed</span>
+                                            <span class="badge bg-warning" th:if="${attempt.status != null and attempt.status.name() == 'IN_PROGRESS'}">In Progress</span>
+                                            <span class="badge bg-danger" th:if="${attempt.status == null or (attempt.status.name() != 'COMPLETED' and attempt.status.name() != 'IN_PROGRESS')}">Abandoned</span>
+                                        </td>
+                                        <td th:text="${attempt.startTime}">-</td>
+                                        <td>
+                                            <span th:if="${attempt.timeTaken > 0}"
+                                                  th:text="${(attempt.timeTaken / 60)} + ':' + (${(attempt.timeTaken % 60)} < 10 ? '0' : '') + ${(attempt.timeTaken % 60)}">0:00</span>
+                                            <span th:unless="${attempt.timeTaken > 0}">-</span>
+                                        </td>
+                                        <td>
+                                            <a class="btn btn-sm btn-outline-primary" th:if="${attempt.status != null and attempt.status.name() == 'COMPLETED'}"
+                                               th:href="@{/student/quiz/result/{id}(id=${attempt.attemptId})}">
+                                                <i class="fas fa-eye me-1"></i>View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
